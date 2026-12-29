@@ -1,14 +1,15 @@
 <script>
   import { DEFAULT_DICE } from './defaults.js';
 
-  let { dice, duration, onApply, onCancel } = $props();
+  let { dice, duration, sound, onApply, onCancel } = $props();
 
   // Working copy of the *current* dice — edited locally, committed on "Apply".
   let draft = $state(dice.map((die) => [...die]));
 
-  // Timer duration (seconds) — committed together with the dice.
+  // Timer duration (seconds) and end-of-timer sound — committed on "Apply".
   let minutes = $state(Math.floor(duration / 60));
   let seconds = $state(duration % 60);
+  let soundOn = $state(sound);
 
   // Replace the whole draft with the built-in default letters.
   function setToDefault() {
@@ -45,7 +46,8 @@
     if (!valid()) return;
     onApply(
       draft.map((die) => [...die]),
-      minutes * 60 + seconds
+      minutes * 60 + seconds,
+      soundOn
     );
   }
 
@@ -102,6 +104,11 @@
       />
       <span>s</span>
     </div>
+
+    <label class="sound-row">
+      <input type="checkbox" bind:checked={soundOn} />
+      Play a sound when the timer ends
+    </label>
     {#if !durationValid()}
       <p class="error">Timer duration must be between 1 second and 59 minutes.</p>
     {/if}
@@ -220,6 +227,25 @@
 
   .timer-row input:focus {
     outline: 2px solid #6ea8ff;
+  }
+
+  .sound-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+    font-size: 0.9rem;
+    color: #eee;
+    cursor: pointer;
+  }
+
+  .sound-row input {
+    width: 1rem;
+    height: 1rem;
+    padding: 0;
+    background: none;
+    border: none;
+    accent-color: #6ea8ff;
   }
 
   .error {

@@ -1,11 +1,51 @@
 <script>
-  let { duration } = $props(); // seconds
+  let { duration, soundEnabled = true, onFinish } = $props(); // duration in seconds
 
   let remaining = $state(duration);
   let running = $state(false);
   let finished = $state(false);
   let interval = null;
   let endAt = 0;
+
+  // ---- notification sound (generated with WebAudio, no asset files) ----
+  let audioCtx = null;
+
+  // Create/resume the AudioContext early (from a user gesture, i.e. the
+  // Start button) so playback at timer end is not blocked by autoplay rules.
+  function primeAudio() {
+    if (!soundEnabled) return;
+    try {
+      audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch {
+      /* no audio available — stay silent */
+    }
+  }
+
+  // Short two-tone chime.
+  function playEndSound() {
+    if (!soundEnabled || !audioCtx) return;
+    try {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      [880, 659.25].forEach((freq, i) => {
+        const t = now + i * 0.18;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.2);
+      });
+    } catch {
+      /* ignore */
+    }
+  }
 
   // When the configured duration changes while the timer is idle, pick it up.
   $effect(() => {
@@ -31,6 +71,8 @@
       finished = true;
       clearInterval(interval);
       interval = null;
+      playEndSound();
+      onFinish?.();
     }
   }
 
@@ -39,6 +81,7 @@
       remaining = duration;
       finished = false;
     }
+    primeAudio(); // user gesture — safe moment to set up audio
     endAt = Date.now() + remaining * 1000;
     running = true;
     interval = setInterval(tick, 200);

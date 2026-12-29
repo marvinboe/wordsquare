@@ -7,6 +7,7 @@
 
   const STORAGE_KEY = 'wordsquare.dice';
   const TIMER_KEY = 'wordsquare.timerDuration';
+  const SOUND_KEY = 'wordsquare.sound';
   const DEFAULT_DURATION = 120; // 2 minutes
 
   // Load saved dice from localStorage, falling back to the built-in defaults.
@@ -40,11 +41,18 @@
     }
   }
 
+  function loadSound() {
+    const v = localStorage.getItem(SOUND_KEY);
+    return v === null ? true : v === '1';
+  }
+
   let container = $state(null);
   let board = null;
   let dice = $state(loadDice() ?? DEFAULT_DICE.map((die) => [...die]));
   let timerDuration = $state(loadDuration() ?? DEFAULT_DURATION);
+  let soundEnabled = $state(loadSound());
   let showConfig = $state(false);
+  let showFinished = $state(false);
 
   $effect(() => {
     if (!container) return;
@@ -57,15 +65,23 @@
     };
   });
 
-  function applyDice(newDice, newDuration) {
+  function applyDice(newDice, newDuration, newSound) {
     dice = newDice;
     timerDuration = newDuration;
+    soundEnabled = newSound;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(newDice));
     localStorage.setItem(TIMER_KEY, String(newDuration));
+    localStorage.setItem(SOUND_KEY, newSound ? '1' : '0');
     board?.setDice(newDice);
     showConfig = false;
   }
+
+  function onKeydown(e) {
+    if (e.key === 'Escape') showFinished = false;
+  }
 </script>
+
+<svelte:window onkeydown={onKeydown} />
 
 <main>
   <header>
@@ -76,13 +92,31 @@
     </div>
   </header>
   <div class="board-container" bind:this={container}></div>
-  <Timer duration={timerDuration} class="timer-slot" />
+  <Timer
+    duration={timerDuration}
+    soundEnabled={soundEnabled}
+    onFinish={() => (showFinished = true)}
+    class="timer-slot"
+  />
 </main>
+
+{#if showFinished}
+  <div
+    class="overlay"
+    onclick={(e) => e.target === e.currentTarget && (showFinished = false)}
+  >
+    <div class="finished-card" role="alertdialog" aria-label="Game finished">
+      <h2>Time's up!</h2>
+      <p>Tap outside this box to continue.</p>
+    </div>
+  </div>
+{/if}
 
 {#if showConfig}
   <ConfigDialog
     dice={dice}
     duration={timerDuration}
+    sound={soundEnabled}
     onApply={applyDice}
     onCancel={() => (showConfig = false)}
   />
@@ -155,5 +189,37 @@
 
   .timer-slot {
     grid-area: timer;
+  }
+
+  /* End-of-timer popup: greys out everything, closes on outside click. */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 12, 15, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    padding: 1rem;
+  }
+
+  .finished-card {
+    background: #1f252d;
+    color: #eee;
+    border: 1px solid #3a444f;
+    border-radius: 10px;
+    padding: 1.5rem 2.5rem;
+    text-align: center;
+  }
+
+  .finished-card h2 {
+    margin: 0 0 0.4rem;
+    font-size: 1.6rem;
+  }
+
+  .finished-card p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: #9aa7b4;
   }
 </style>
