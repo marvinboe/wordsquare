@@ -4,11 +4,18 @@
   let { dice, duration, sound, onApply, onCancel } = $props();
 
   // Working copy of the *current* dice — edited locally, committed on "Apply".
+  // The dialog is remounted every time it opens, so snapshotting the props
+  // here (instead of tracking them reactively) is intentional.
+  // svelte-ignore state_referenced_locally
   let draft = $state(dice.map((die) => [...die]));
 
   // Timer duration (seconds) and end-of-timer sound — committed on "Apply".
+  // Same intentional-snapshot reasoning as `draft` above.
+  // svelte-ignore state_referenced_locally
   let minutes = $state(Math.floor(duration / 60));
+  // svelte-ignore state_referenced_locally
   let seconds = $state(duration % 60);
+  // svelte-ignore state_referenced_locally
   let soundOn = $state(sound);
 
   // Replace the whole draft with the built-in default letters.
@@ -59,6 +66,10 @@
 
 <svelte:window onkeydown={onKeydown} />
 
+<!-- Backdrop: click-outside closes the dialog; Escape is handled by the
+     window-level onKeydown above, so no per-element keyboard handler needed. -->
+<!-- svelte-ignore a11y_click_events_have_key_events -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="backdrop" onclick={(e) => e.target === e.currentTarget && onCancel()}>
   <div class="dialog" role="dialog" aria-modal="true" aria-label="Configure dice letters">
     <h2>Dice letters</h2>

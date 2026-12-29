@@ -96,11 +96,14 @@
     duration={timerDuration}
     soundEnabled={soundEnabled}
     onFinish={() => (showFinished = true)}
-    class="timer-slot"
   />
 </main>
 
 {#if showFinished}
+  <!-- Backdrop: click-outside closes the popup; Escape is handled by the
+       window-level onKeydown above, so no per-element keyboard handler needed. -->
+  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     class="overlay"
     onclick={(e) => e.target === e.currentTarget && (showFinished = false)}
@@ -185,10 +188,6 @@
   .board-container {
     grid-area: board;
     min-height: 0;
-  }
-
-  .timer-slot {
-    grid-area: timer;
   }
 
   /* End-of-timer popup: greys out everything, closes on outside click. */

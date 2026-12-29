@@ -1,7 +1,9 @@
 <script>
+  import { untrack } from 'svelte';
+
   let { duration, soundEnabled = true, onFinish } = $props(); // duration in seconds
 
-  let remaining = $state(duration);
+  let remaining = $state(0);
   let running = $state(false);
   let finished = $state(false);
   let interval = null;
@@ -47,12 +49,18 @@
     }
   }
 
-  // When the configured duration changes while the timer is idle, pick it up.
+  // Sync the idle timer with the configured duration. Runs on mount and
+  // whenever `duration` changes. untrack() keeps `running`/`finished` out of
+  // the effect's dependencies, so pausing or finishing does NOT reset the
+  // countdown.
   $effect(() => {
-    if (!running) {
-      remaining = duration;
-      finished = false;
-    }
+    const d = duration;
+    untrack(() => {
+      if (!running) {
+        remaining = d;
+        finished = false;
+      }
+    });
   });
 
   // Clean up the interval when the component is destroyed.
@@ -104,7 +112,7 @@
   );
 </script>
 
-<div class="timer" class:finished>
+<div class={finished ? 'timer finished' : 'timer'}>
   <div class="clock" aria-live="polite">{display}</div>
   <div class="status">
     {#if finished}Time's up!{:else if running}Running{:else}Paused{/if}
@@ -121,6 +129,7 @@
 
 <style>
   .timer {
+    grid-area: timer; /* placed by App.svelte's grid template areas */
     display: flex;
     flex-direction: column; /* desktop: right sidebar */
     align-items: center;

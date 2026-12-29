@@ -56,6 +56,8 @@ npm run build    # production build (verified working)
 7. **Feedback** — highlight valid/invalid words, list found words, end-game screen.
 
 ## Conventions
+- **svelte-ignore quirk**: multiple warning codes in ONE comment only suppresses the first — use one comment per code (bit us on the two backdrop a11y warnings).
+- Timer sync effect uses `untrack()` so `running`/`finished` aren't effect deps — otherwise pausing/finishing would reset the countdown.
 - Git identity: repo-local config is set in this repo (persists). The container runs
   with `--rm` and only `/workspace` survives restarts — global config in `/root` is lost
   (Dockerfile now bakes it in; see /workspace/projects/AGENTS.md).
