@@ -27,16 +27,20 @@ npm run build    # production build (verified working)
 
 ## Next iterations (suggested order)
 1. **Real dice letters** — user provides them; edit `src/lib/dice.js` only.
-2. **Game rules UI** — timer (e.g. 3 min countdown), start/stop, score display.
-3. **Word input** — keyboard/onscreen input for the currently selected word;
+2. **Configurable dice letter** Extra page/popup to configure the letters of the dice. Option to pick language/country specific defaults (only DE for now).
+3. **Game rules UI** — timer (e.g. 3 min countdown), start/stop.
+4. **Polish** — subtle animations (currently explicitly none).
+--------------- 
+5. **Word input** — keyboard/onscreen input for the currently selected word;
    drag/click across cubes to trace a path (raycast onto cube top faces;
    adjacency = 8-neighbour grid; each cube used at most once per word).
-4. **Word validation** — dictionary (e.g. `word-list` / custom list) + Boggle
-   rules (length ≥ 3, no same-die repeats). Scoring by word length.
-5. **Feedback** — highlight valid/invalid words, list found words, end-game screen.
-6. **Polish** — only if wanted: subtle animations (currently explicitly none).
+6. **Word validation** — dictionary (e.g. `word-list` / custom list) + Boggle
+   rules (length ≥ 3, no same-die repeats). Scoring by word length. Score display.
+7. **Feedback** — highlight valid/invalid words, list found words, end-game screen.
 
 ## Conventions
-- Git identity is pre-configured globally (`Dev <dev@localhost>`).
+- Git identity: repo-local config is set in this repo (persists). The container runs
+  with `--rm` and only `/workspace` survives restarts — global config in `/root` is lost
+  (Dockerfile now bakes it in; see /workspace/projects/AGENTS.md).
 - No animation loop by design; call the internal `render()` after any state change
   (expose it from `createBoard` if later iterations need on-demand redraws).

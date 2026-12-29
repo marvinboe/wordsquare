@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { DICE } from './dice.js';
 
 const GRID = 4; // 4x4 grid
 const CUBE_SIZE = 1; // cube edge length
@@ -35,9 +34,10 @@ function makeLetterTexture(letter) {
   return texture;
 }
 
-// Creates the 3D board inside `container`. Renders on demand only (no
-// animation loop) — a frame is drawn after shuffle() and after resize().
-export function createBoard(container) {
+// Creates the 3D board inside `container`. `dice` is an array of 16 arrays
+// of 6 letters. Renders on demand only (no animation loop) — a frame is drawn
+// after shuffle(), setDice() and resize().
+export function createBoard(container, dice) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#20262e');
 
@@ -61,14 +61,43 @@ export function createBoard(container) {
   const half = ((GRID - 1) * step) / 2;
 
   // One mesh per die; 6 materials, one letter texture per face.
-  const cubes = DICE.map((letters) => {
-    const materials = letters.map(
-      (letter) => new THREE.MeshLambertMaterial({ map: makeLetterTexture(letter) })
+  let cubes = [];
+
+  function clearCubes() {
+    cubes.forEach((cube) =>
+      cube.material.forEach((material) => {
+        material.map?.dispose();
+        material.dispose();
+      })
     );
-    const mesh = new THREE.Mesh(geometry, materials);
-    scene.add(mesh);
-    return mesh;
-  });
+    cubes = [];
+  }
+
+  function buildCubes(newDice) {
+    clearCubes();
+    cubes = newDice.map((letters) => {
+      const materials = letters.map(
+        (letter) => new THREE.MeshLambertMaterial({ map: makeLetterTexture(letter) })
+      );
+      const mesh = new THREE.Mesh(geometry, materials);
+      scene.add(mesh);
+      return mesh;
+    });
+  }
+
+  // Replace the dice letters live (keeps current positions/orientations of
+  // nothing — positions are re-applied on the next shuffle; here we just
+  // rebuild the meshes at their current grid spots).
+  function setDice(newDice) {
+    const positions = cubes.map((cube) => cube.position.clone());
+    buildCubes(newDice);
+    cubes.forEach((cube, idx) => {
+      if (positions[idx]) cube.position.copy(positions[idx]);
+    });
+    render();
+  }
+
+  buildCubes(dice);
 
   function render() {
     renderer.render(scene, camera);
@@ -125,15 +154,11 @@ export function createBoard(container) {
 
   return {
     shuffle,
+    setDice,
     destroy() {
       observer.disconnect();
       geometry.dispose();
-      cubes.forEach((cube) =>
-        cube.material.forEach((material) => {
-          material.map?.dispose();
-          material.dispose();
-        })
-      );
+      clearCubes();
       renderer.dispose();
       renderer.domElement.remove();
     },

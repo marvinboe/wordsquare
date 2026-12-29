@@ -1,5 +1,6 @@
 // ============================================================================
-// EDIT ME: define the 6 letters for each of the 16 dice here.
+// DEFAULT dice letters — used by the "Set to default" button in the config
+// dialog and as the fallback when nothing is saved in localStorage.
 //
 // The order of letters within one die maps to the cube faces in
 // THREE.BoxGeometry material order: [+X, -X, +Y, -Y, +Z, -Z].
@@ -7,7 +8,7 @@
 // decides which letters sit opposite/adjacent to each other — never which
 // face is showing.
 // ============================================================================
-export const DICE = [
+export const DEFAULT_DICE = [
   ['E', 'A', 'G', 'T', 'X', 'E'], // the example from the spec
   ['A', 'D', 'N', 'O', 'E', 'S'],
   ['B', 'I', 'F', 'O', 'U', 'T'],
