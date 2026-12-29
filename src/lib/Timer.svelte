@@ -130,6 +130,7 @@
 <style>
   .timer {
     grid-area: timer; /* placed by App.svelte's grid template areas */
+    min-width: 0; /* don't blow out the grid column on narrow screens */
     display: flex;
     flex-direction: column; /* desktop: right sidebar */
     align-items: center;

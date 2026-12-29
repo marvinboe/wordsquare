@@ -129,6 +129,7 @@
   main {
     display: grid;
     height: 100vh;
+    height: 100dvh; /* dynamic viewport: fits above the mobile browser toolbar */
     font-family: system-ui, sans-serif;
 
     /* Small screens: header / board / timer stacked — timer at the bottom. */
@@ -152,6 +153,7 @@
 
   header {
     grid-area: header;
+    min-width: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -188,6 +190,7 @@
   .board-container {
     grid-area: board;
     min-height: 0;
+    min-width: 0; /* don't let canvas width blow out the grid column */
   }
 
   /* End-of-timer popup: greys out everything, closes on outside click. */

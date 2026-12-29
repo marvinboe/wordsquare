@@ -43,6 +43,7 @@ export function createBoard(container, dice) {
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.domElement.style.display = 'block'; // no inline baseline gap
   container.appendChild(renderer.domElement);
 
   // Top-down orthographic camera looking straight down.
@@ -132,15 +133,25 @@ export function createBoard(container, dice) {
     const h = container.clientHeight || 1;
     renderer.setSize(w, h);
 
-    // Keep the square board fully visible in any container aspect ratio.
+    // Board half-extent in world units: cube centres + half a cube.
+    const boardHalf = half + CUBE_SIZE / 2;
     const aspect = w / h;
-    const extent = half + step / 2 + 0.5; // board half-size + margin
-    const hw = aspect >= 1 ? extent * aspect : extent;
-    const hh = aspect >= 1 ? extent : extent / aspect;
-    camera.left = -hw;
-    camera.right = hw;
-    camera.top = hh;
-    camera.bottom = -hh;
+
+    if (aspect < 1) {
+      // Portrait (narrow phones): the board fills the width edge to edge;
+      // leftover vertical space just shows the background.
+      camera.left = -boardHalf;
+      camera.right = boardHalf;
+      camera.top = boardHalf / aspect;
+      camera.bottom = -boardHalf / aspect;
+    } else {
+      // Landscape: fit the whole board with a small margin on all sides.
+      const extent = boardHalf + 0.5;
+      camera.left = -extent * aspect;
+      camera.right = extent * aspect;
+      camera.top = extent;
+      camera.bottom = -extent;
+    }
     camera.updateProjectionMatrix();
 
     render();
