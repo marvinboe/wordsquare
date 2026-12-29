@@ -186,19 +186,28 @@
     cursor: default;
   }
 
-  /* Small screens: bottom bar, laid out horizontally. */
+  /* Small screens: bottom bar, laid out horizontally, larger fonts for touch. */
   @media (max-width: 767px) {
     .timer {
       flex-direction: row;
       justify-content: center;
       gap: 1rem;
-      padding: 0.6rem 1rem;
+      padding: 0.75rem 0.75rem;
       border-left: none;
       border-top: 1px solid #2b333d;
     }
 
     .clock {
-      font-size: 1.6rem;
+      font-size: 2rem;
+    }
+
+    .status {
+      font-size: 1rem;
+    }
+
+    button {
+      padding: 0.55rem 1.05rem;
+      font-size: 1.05rem;
     }
   }
 </style>

@@ -130,6 +130,7 @@
     display: grid;
     height: 100vh;
     height: 100dvh; /* dynamic viewport: fits above the mobile browser toolbar */
+    overflow: hidden; /* the layout always fits the viewport — no page scroll */
     font-family: system-ui, sans-serif;
 
     /* Small screens: header / board / timer stacked — timer at the bottom. */
