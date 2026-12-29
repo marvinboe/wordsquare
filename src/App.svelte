@@ -3,8 +3,11 @@
   import { untrack } from 'svelte';
   import { DEFAULT_DICE } from './lib/defaults.js';
   import ConfigDialog from './lib/ConfigDialog.svelte';
+  import Timer from './lib/Timer.svelte';
 
   const STORAGE_KEY = 'wordsquare.dice';
+  const TIMER_KEY = 'wordsquare.timerDuration';
+  const DEFAULT_DURATION = 120; // 2 minutes
 
   // Load saved dice from localStorage, falling back to the built-in defaults.
   // Anything malformed is discarded in favour of the defaults.
@@ -28,9 +31,19 @@
     }
   }
 
+  function loadDuration() {
+    try {
+      const v = parseInt(localStorage.getItem(TIMER_KEY), 10);
+      return Number.isInteger(v) && v > 0 && v <= 3599 ? v : null;
+    } catch {
+      return null;
+    }
+  }
+
   let container = $state(null);
   let board = null;
   let dice = $state(loadDice() ?? DEFAULT_DICE.map((die) => [...die]));
+  let timerDuration = $state(loadDuration() ?? DEFAULT_DURATION);
   let showConfig = $state(false);
 
   $effect(() => {
@@ -44,9 +57,11 @@
     };
   });
 
-  function applyDice(newDice) {
+  function applyDice(newDice, newDuration) {
     dice = newDice;
+    timerDuration = newDuration;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(newDice));
+    localStorage.setItem(TIMER_KEY, String(newDuration));
     board?.setDice(newDice);
     showConfig = false;
   }
@@ -61,21 +76,45 @@
     </div>
   </header>
   <div class="board-container" bind:this={container}></div>
+  <Timer duration={timerDuration} class="timer-slot" />
 </main>
 
 {#if showConfig}
-  <ConfigDialog dice={dice} onApply={applyDice} onCancel={() => (showConfig = false)} />
+  <ConfigDialog
+    dice={dice}
+    duration={timerDuration}
+    onApply={applyDice}
+    onCancel={() => (showConfig = false)}
+  />
 {/if}
 
 <style>
   main {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     height: 100vh;
     font-family: system-ui, sans-serif;
+
+    /* Small screens: header / board / timer stacked — timer at the bottom. */
+    grid-template-areas:
+      'header'
+      'board'
+      'timer';
+    grid-template-rows: auto 1fr auto;
+  }
+
+  /* Wide screens: timer moves to a sidebar on the right. */
+  @media (min-width: 768px) {
+    main {
+      grid-template-areas:
+        'header header'
+        'board timer';
+      grid-template-rows: auto 1fr;
+      grid-template-columns: 1fr 230px;
+    }
   }
 
   header {
+    grid-area: header;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -110,7 +149,11 @@
   }
 
   .board-container {
-    flex: 1;
+    grid-area: board;
     min-height: 0;
+  }
+
+  .timer-slot {
+    grid-area: timer;
   }
 </style>

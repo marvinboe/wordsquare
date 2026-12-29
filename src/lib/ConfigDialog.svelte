@@ -1,10 +1,14 @@
 <script>
   import { DEFAULT_DICE } from './defaults.js';
 
-  let { dice, onApply, onCancel } = $props();
+  let { dice, duration, onApply, onCancel } = $props();
 
   // Working copy of the *current* dice — edited locally, committed on "Apply".
   let draft = $state(dice.map((die) => [...die]));
+
+  // Timer duration (seconds) — committed together with the dice.
+  let minutes = $state(Math.floor(duration / 60));
+  let seconds = $state(duration % 60);
 
   // Replace the whole draft with the built-in default letters.
   function setToDefault() {
@@ -18,14 +22,31 @@
   }
 
   function valid() {
-    return draft.every(
-      (die) => die.length === 6 && die.every((l) => /^[A-Z]$/.test(l))
+    return (
+      draft.every((die) => die.length === 6 && die.every((l) => /^[A-Z]$/.test(l))) &&
+      durationValid()
+    );
+  }
+
+  function durationValid() {
+    const total = minutes * 60 + seconds;
+    return (
+      Number.isInteger(minutes) &&
+      Number.isInteger(seconds) &&
+      minutes >= 0 &&
+      minutes <= 59 &&
+      seconds >= 0 &&
+      seconds <= 59 &&
+      total > 0
     );
   }
 
   function apply() {
     if (!valid()) return;
-    onApply(draft.map((die) => [...die]));
+    onApply(
+      draft.map((die) => [...die]),
+      minutes * 60 + seconds
+    );
   }
 
   // Close on Escape / backdrop click.
@@ -61,7 +82,31 @@
       {/each}
     </div>
 
-    {#if !valid()}
+    <div class="timer-row">
+      <label for="timer-min">Timer duration</label>
+      <input
+        id="timer-min"
+        type="number"
+        min="0"
+        max="59"
+        bind:value={minutes}
+        aria-label="Timer minutes"
+      />
+      <span>min</span>
+      <input
+        type="number"
+        min="0"
+        max="59"
+        bind:value={seconds}
+        aria-label="Timer seconds"
+      />
+      <span>s</span>
+    </div>
+    {#if !durationValid()}
+      <p class="error">Timer duration must be between 1 second and 59 minutes.</p>
+    {/if}
+
+    {#if !valid() && durationValid()}
       <p class="error">Every die needs exactly 6 letters (A–Z).</p>
     {/if}
 
@@ -150,6 +195,30 @@
   }
 
   input:focus {
+    outline: 2px solid #6ea8ff;
+  }
+
+  .timer-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+    font-size: 0.9rem;
+    color: #9aa7b4;
+  }
+
+  .timer-row input {
+    width: 4.5rem;
+    padding: 0.35rem 0.5rem;
+    font-size: 1rem;
+    text-align: center;
+    color: #eee;
+    background: #262e37;
+    border: 1px solid #3a444f;
+    border-radius: 4px;
+  }
+
+  .timer-row input:focus {
     outline: 2px solid #6ea8ff;
   }
 

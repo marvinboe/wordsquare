@@ -17,8 +17,9 @@ npm run build    # production build (verified working)
 |---|---|
 | `src/lib/defaults.js` | **The 16 default dice (6 letters each).** Used by the config dialog's "Set to default" button and as the localStorage fallback. Face order = BoxGeometry material order `[+X, -X, +Y, -Y, +Z, -Z]`; order only affects adjacency, not which face shows (orientations are randomized). |
 | `src/lib/board.js` | three.js board: letter canvas textures, cube meshes, top-down ortho camera, `shuffle()` (Fisher-Yates position permutation + random quarter-turn orientation per cube), `setDice()` (live letter swap), `resize()`, `destroy()`. |
-| `src/lib/ConfigDialog.svelte` | Modal popup: 16 dice × 6 letter inputs with validation, "Set to default", Cancel/Apply, Esc/backdrop close. |
-| `src/App.svelte` | Header with title + **Configure** / **Shuffle** buttons, board container. Dice state persisted in `localStorage` (`wordsquare.dice`). Svelte 5 `$state`/`$effect`; board lifecycle in an effect with cleanup. |
+| `src/lib/ConfigDialog.svelte` | Modal popup: 16 dice × 6 letter inputs with validation, timer duration (min/sec) inputs, "Set to default" (dice only), Cancel/Apply, Esc/backdrop close. |
+| `src/lib/Timer.svelte` | Countdown timer: Start/Pause/Reset, timestamp-based ticking, "Time's up!" state. Right sidebar on wide screens (≥768px), bottom bar on small ones. |
+| `src/App.svelte` | CSS-grid layout (header / board / timer-slot). Header with **Configure** / **Shuffle** buttons. Dice + timer duration persisted in `localStorage` (`wordsquare.dice`, `wordsquare.timerDuration`, default 120s). Svelte 5 `$state`/`$effect`; board lifecycle in an effect with cleanup. |
 
 ## Done (iteration 1)
 - [x] 4×4 grid of cubes rendered top-down, letters as canvas textures on all 6 faces
@@ -33,10 +34,16 @@ npm run build    # production build (verified working)
 - [x] Letters persisted to localStorage (validated on load; corrupt data falls back to defaults)
 - [x] Live update via `board.setDice()` — no board rebuild, positions kept
 
+## Done (iteration 3)
+- [x] Countdown timer (Start/Pause/Reset, accurate across tab switches, "Time's up!" state)
+- [x] Timer on the **right** (sidebar) on wide screens ≥768px, **bottom bar** on small screens (CSS grid in App.svelte)
+- [x] Duration editable in the config dialog (min + sec inputs, validated 1s–59min)
+- [x] Default duration **2 minutes**; persisted to localStorage
+
 ## Next iterations (suggested order)
 1. **Real dice letters** — user provides them (can now be entered via the config dialog; `src/lib/defaults.js` holds the built-in fallback).
 2. **Language/country-specific defaults** — e.g. DE dice sets selectable in the config dialog (future).
-3. **Game rules UI** — timer (e.g. 3 min countdown), start/stop.
+3. **Timer integration with gameplay** — auto-start on first word / game start flow (once word input exists).
 4. **Polish** — subtle animations (currently explicitly none).
 --------------- 
 5. **Word input** — keyboard/onscreen input for the currently selected word;
