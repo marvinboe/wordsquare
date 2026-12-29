@@ -15,9 +15,10 @@ npm run build    # production build (verified working)
 ## Key files
 | File | Purpose |
 |---|---|
-| `src/lib/dice.js` | **The 16 dice (6 letters each). Placeholder data — the user will supply the real letters.** Face order = BoxGeometry material order `[+X, -X, +Y, -Y, +Z, -Z]`; order only affects adjacency, not which face shows (orientations are randomized). |
-| `src/lib/board.js` | three.js board: letter canvas textures, cube meshes, top-down ortho camera, `shuffle()` (Fisher-Yates position permutation + random quarter-turn orientation per cube), `resize()`, `destroy()`. |
-| `src/App.svelte` | Header with title + **Shuffle** button, board container. Svelte 5 `$state`/`$effect`; board lifecycle in an effect with cleanup. |
+| `src/lib/defaults.js` | **The 16 default dice (6 letters each).** Used by the config dialog's "Set to default" button and as the localStorage fallback. Face order = BoxGeometry material order `[+X, -X, +Y, -Y, +Z, -Z]`; order only affects adjacency, not which face shows (orientations are randomized). |
+| `src/lib/board.js` | three.js board: letter canvas textures, cube meshes, top-down ortho camera, `shuffle()` (Fisher-Yates position permutation + random quarter-turn orientation per cube), `setDice()` (live letter swap), `resize()`, `destroy()`. |
+| `src/lib/ConfigDialog.svelte` | Modal popup: 16 dice × 6 letter inputs with validation, "Set to default", Cancel/Apply, Esc/backdrop close. |
+| `src/App.svelte` | Header with title + **Configure** / **Shuffle** buttons, board container. Dice state persisted in `localStorage` (`wordsquare.dice`). Svelte 5 `$state`/`$effect`; board lifecycle in an effect with cleanup. |
 
 ## Done (iteration 1)
 - [x] 4×4 grid of cubes rendered top-down, letters as canvas textures on all 6 faces
@@ -25,9 +26,16 @@ npm run build    # production build (verified working)
 - [x] Responsive (ResizeObserver keeps the square board fully visible)
 - [x] Git repo initialized; build verified
 
+## Done (iteration 2)
+- [x] **Configurable dice letters** via modal popup (Configure button in header)
+- [x] 16×6 letter inputs, A–Z validation, Apply/Cancel, Esc & backdrop close
+- [x] "Set to default" restores the built-in `DEFAULT_DICE` (the original hardcoded letters)
+- [x] Letters persisted to localStorage (validated on load; corrupt data falls back to defaults)
+- [x] Live update via `board.setDice()` — no board rebuild, positions kept
+
 ## Next iterations (suggested order)
-1. **Real dice letters** — user provides them; edit `src/lib/dice.js` only.
-2. **Configurable dice letter** Extra page/popup to configure the letters of the dice. Option to pick language/country specific defaults (only DE for now).
+1. **Real dice letters** — user provides them (can now be entered via the config dialog; `src/lib/defaults.js` holds the built-in fallback).
+2. **Language/country-specific defaults** — e.g. DE dice sets selectable in the config dialog (future).
 3. **Game rules UI** — timer (e.g. 3 min countdown), start/stop.
 4. **Polish** — subtle animations (currently explicitly none).
 --------------- 
