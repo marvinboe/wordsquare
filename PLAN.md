@@ -16,7 +16,7 @@ npm run build    # production build (verified working)
 | File | Purpose |
 |---|---|
 | `src/lib/defaults.js` | **The 16 default dice (6 letters each).** Used by the config dialog's "Set to default" button and as the localStorage fallback. Face order = BoxGeometry material order `[+X, -X, +Y, -Y, +Z, -Z]`; order only affects adjacency, not which face shows (orientations are randomized). |
-| `src/lib/board.js` | three.js board: letter canvas textures, cube meshes, top-down ortho camera, `shuffle()` (Fisher-Yates position permutation + random quarter-turn orientation per cube), `setDice()` (live letter swap), `resize()`, `destroy()`. |
+| `src/lib/board.js` | three.js board: **rounded dice** (`RoundedBoxGeometry`, 6 material groups = one letter texture per face), cream faces with vignette + pressed-in letter, `MeshStandardMaterial` with soft shadows (key + fill light, `ShadowMaterial` board plane), top-down ortho camera, `shuffle()` (Fisher-Yates position permutation + random quarter-turn orientation per cube), `setDice()` (live letter swap), `resize()`, `destroy()`. |
 | `src/lib/ConfigDialog.svelte` | Modal popup: 16 dice × 6 letter inputs with validation, timer duration (min/sec) inputs, "Set to default" (dice only), Cancel/Apply, Esc/backdrop close. |
 | `src/lib/Timer.svelte` | Countdown timer: Start/Pause/Reset, timestamp-based ticking, "Time's up!" state, WebAudio end chime (skippable via `soundEnabled`), `onFinish` callback. Right sidebar on wide screens (≥768px), bottom bar on small ones. |
 | `src/App.svelte` | CSS-grid layout (header / board / timer-slot). Header with **Configure** / **Shuffle** buttons. End-of-timer overlay popup (closes on outside click / Esc). Dice, timer duration and sound toggle persisted in `localStorage` (`wordsquare.dice`, `wordsquare.timerDuration`, `wordsquare.sound`). Svelte 5 `$state`/`$effect`; board lifecycle in an effect with cleanup. |
@@ -42,12 +42,20 @@ npm run build    # production build (verified working)
 - [x] End-of-timer notification sound (WebAudio two-tone chime, no asset files), toggleable in config, persisted
 - [x] Central "Time's up!" popup on timer end — greys out the field, closes by clicking outside (or Esc)
 
+## Done (iteration 4 — dice look like real dice)
+- [x] **Proper Boggle letter distribution** as the new built-in defaults (`src/lib/defaults.js`)
+- [x] Rounded cube geometry (`RoundedBoxGeometry` from three addons) instead of sharp `BoxGeometry` — keeps the 6 material groups, so per-face letter textures are unchanged
+- [x] Face texture rework: cream radial-gradient vignette (edges read darker → sells the rounded corners), letter with a faint offset shadow for a pressed-in look; smaller font for the "Qu" die
+- [x] `MeshStandardMaterial` (roughness 0.5) instead of Lambert → subtle specular highlights on the rounded edges
+- [x] Soft shadows: directional key light with `PCFSoftShadowMap` + weak fill light from the opposite side; dice cast & receive shadows, an invisible `ShadowMaterial` plane under the board catches them so the dice look like they sit on a surface
+- [x] Still on-demand rendering (no animation loop) — shadows are recomputed on each `render()` call
+- [x] Build verified
+
 ## Next iterations (suggested order)
 1. ~**Real dice letters** — user provides them (can now be entered via the config dialog; `src/lib/defaults.js` holds the built-in fallback).~ -> DONE
 2. (**Language/country-specific defaults** — e.g. DE dice sets selectable in the config dialog (future). Not really relevant right now)
-3. **Timer integration with gameplay** — auto-start after shuffle.
-4. (a) ***Polish*** make the dice look like dice (3d cubes).
-4. (b) **Polish 2** — subtle animations (currently explicitly none).
+3. ~***Polish*** make the dice look like dice (3d cubes).~ -> DONE
+4. **Polish 2** — subtle animations (currently explicitly none).
 --------------- ("play against computer" extension, not relevant for now) ---
 5. **Word input** — keyboard/onscreen input for the currently selected word;
    drag/click across cubes to trace a path (raycast onto cube top faces;
