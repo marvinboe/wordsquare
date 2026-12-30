@@ -43,11 +43,12 @@ npm run build    # production build (verified working)
 - [x] Central "Time's up!" popup on timer end — greys out the field, closes by clicking outside (or Esc)
 
 ## Next iterations (suggested order)
-1. **Real dice letters** — user provides them (can now be entered via the config dialog; `src/lib/defaults.js` holds the built-in fallback).
-2. **Language/country-specific defaults** — e.g. DE dice sets selectable in the config dialog (future).
-3. **Timer integration with gameplay** — auto-start on first word / game start flow (once word input exists).
-4. **Polish** — subtle animations (currently explicitly none).
---------------- 
+1. ~**Real dice letters** — user provides them (can now be entered via the config dialog; `src/lib/defaults.js` holds the built-in fallback).~ -> DONE
+2. (**Language/country-specific defaults** — e.g. DE dice sets selectable in the config dialog (future). Not really relevant right now)
+3. **Timer integration with gameplay** — auto-start after shuffle.
+4. (a) ***Polish*** make the dice look like dice (3d cubes).
+4. (b) **Polish 2** — subtle animations (currently explicitly none).
+--------------- ("play against computer" extension, not relevant for now) ---
 5. **Word input** — keyboard/onscreen input for the currently selected word;
    drag/click across cubes to trace a path (raycast onto cube top faces;
    adjacency = 8-neighbour grid; each cube used at most once per word).
