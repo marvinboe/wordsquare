@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 const GRID = 4; // 4x4 grid
 const CUBE_SIZE = 1; // cube edge length
-const GAP = 0.22; // gap between cubes
+const GAP = 0.16; // gap between cubes
 const CORNER_RADIUS = 0.25; // strongly rounded dice edges — the 3D feel
                             // comes from how the light shades these rims
 
