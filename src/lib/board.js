@@ -3,13 +3,13 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 const GRID = 4; // 4x4 grid
 const CUBE_SIZE = 1; // cube edge length
-const GAP = 0.22; // gap between cubes
+const GAP = 0.28; // gap between cubes (a bit wider: the tilted camera makes
+                 // each die's visible side strip project downwards into the gap)
 const CORNER_RADIUS = 0.11; // rounded dice edges
 
-// Draw one letter onto a canvas and use it as a face texture. The face is
-// cream with a subtle vignette (edges read slightly darker, which sells the
-// rounded shape once mapped onto the rounded corners) and the letter gets a
-// faint offset shadow so it looks pressed into the die.
+// Draw one letter onto a canvas and use it as a face texture. Flat cream
+// face with a subtle border; the 3D feel comes from the tilted camera and
+// the real lighting on the visible sides, not from baked-in shading.
 function makeLetterTexture(letter) {
   const size = 256;
   const canvas = document.createElement('canvas');
@@ -17,26 +17,20 @@ function makeLetterTexture(letter) {
   canvas.height = size;
   const ctx = canvas.getContext('2d');
 
-  // face background: cream with a soft vignette towards the edges
-  const grad = ctx.createRadialGradient(
-    size / 2, size / 2, size * 0.18,
-    size / 2, size / 2, size * 0.72
-  );
-  grad.addColorStop(0, '#f9f3e4');
-  grad.addColorStop(1, '#e6dbc1');
-  ctx.fillStyle = grad;
+  // face background
+  ctx.fillStyle = '#f6efdd';
   ctx.fillRect(0, 0, size, size);
 
+  // subtle border
+  ctx.strokeStyle = '#d9cdb2';
+  ctx.lineWidth = 12;
+  ctx.strokeRect(6, 6, size - 12, size - 12);
+
   // letter (smaller for the two-character "Qu" die)
+  ctx.fillStyle = '#22262b';
+  ctx.font = `700 ${letter.length > 1 ? 118 : 158}px Georgia, "Times New Roman", serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `700 ${letter.length > 1 ? 118 : 158}px Georgia, "Times New Roman", serif`;
-
-  // pressed-in effect: faint dark copy offset down-right
-  ctx.fillStyle = 'rgba(60, 50, 30, 0.25)';
-  ctx.fillText(letter, size / 2 + 4, size / 2 + 14);
-
-  ctx.fillStyle = '#232830';
   ctx.fillText(letter, size / 2, size / 2 + 10);
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -54,47 +48,28 @@ export function createBoard(container, dice) {
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.style.display = 'block'; // no inline baseline gap
   container.appendChild(renderer.domElement);
 
-  // Top-down orthographic camera looking straight down.
+  // Orthographic camera, tilted slightly towards the bottom of the screen so
+  // the front sides of the dice are visible (a straight top-down view would
+  // hide them completely). The tilt is small: letters stay easy to read.
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
-  camera.position.set(0, 10, 0);
+  camera.position.set(0, 10, 2.5);
   camera.up.set(0, 0, -1); // world -z points up on screen
   camera.lookAt(0, 0, 0);
 
   scene.add(new THREE.AmbientLight(0xffffff, 1.4));
 
-  // key light: casts the soft shadows that make the dice sit on the board
+  // key light from above-right-front: tops brightest, front sides mid-bright
   const dirLight = new THREE.DirectionalLight(0xffffff, 2.2);
   dirLight.position.set(4, 10, 6);
-  dirLight.castShadow = true;
-  dirLight.shadow.mapSize.set(1024, 1024);
-  const shadowExtent = ((GRID - 1) * (CUBE_SIZE + GAP)) / 2 + CUBE_SIZE; // board + margin
-  dirLight.shadow.camera.left = -shadowExtent;
-  dirLight.shadow.camera.right = shadowExtent;
-  dirLight.shadow.camera.top = shadowExtent;
-  dirLight.shadow.camera.bottom = -shadowExtent;
-  dirLight.shadow.normalBias = 0.02;
-  dirLight.shadow.camera.updateProjectionMatrix();
   scene.add(dirLight);
 
-  // weak fill from the opposite side so shadowed edges aren't dead black
+  // weak fill from the opposite side so the shaded edges aren't dead black
   const fillLight = new THREE.DirectionalLight(0xffffff, 0.5);
   fillLight.position.set(-6, 8, -4);
   scene.add(fillLight);
-
-  // board surface: invisible except where dice shadow it
-  const boardPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(60, 60),
-    new THREE.ShadowMaterial({ opacity: 0.3 })
-  );
-  boardPlane.rotation.x = -Math.PI / 2;
-  boardPlane.position.y = -0.001; // just below the dice' bottom faces
-  boardPlane.receiveShadow = true;
-  scene.add(boardPlane);
 
   // Rounded dice: RoundedBoxGeometry extends BoxGeometry, so it keeps the
   // six material groups — one letter texture per face still works.
@@ -131,8 +106,6 @@ export function createBoard(container, dice) {
           })
       );
       const mesh = new THREE.Mesh(geometry, materials);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
       scene.add(mesh);
       return mesh;
     });
@@ -186,6 +159,8 @@ export function createBoard(container, dice) {
     renderer.setSize(w, h);
 
     // Board half-extent in world units: cube centres + half a cube.
+    // (The camera tilt compresses the vertical extent slightly and adds the
+    // side strips below the bottom row; the margins below absorb both.)
     const boardHalf = half + CUBE_SIZE / 2;
     const aspect = w / h;
 
@@ -221,8 +196,6 @@ export function createBoard(container, dice) {
     destroy() {
       observer.disconnect();
       geometry.dispose();
-      boardPlane.geometry.dispose();
-      boardPlane.material.dispose();
       clearCubes();
       renderer.dispose();
       renderer.domElement.remove();
