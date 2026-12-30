@@ -15,9 +15,10 @@ npm run build    # production build (verified working)
 ## Key files
 | File | Purpose |
 |---|---|
-| `src/lib/defaults.js` | **The 16 default dice (6 letters each).** Used by the config dialog's "Set to default" button and as the localStorage fallback. Face order = BoxGeometry material order `[+X, -X, +Y, -Y, +Z, -Z]`; order only affects adjacency, not which face shows (orientations are randomized). |
+| `src/lib/defaults.js` | **The 16 default dice (6 letters each, one die carries "Qu").** Used by the config dialog's "Set to default" button and as the localStorage fallback. Face order = BoxGeometry material order `[+X, -X, +Y, -Y, +Z, -Z]`; order only affects adjacency, not which face shows (orientations are randomized). |
+| `src/lib/letters.js` | Shared die-face letter rules: `LETTER_RE` (a single A–Z, or the two-letter exception `Qu`) + `normalizeLetterInput()` for the config dialog's inputs. |
 | `src/lib/board.js` | three.js board: **strongly rounded dice** (`RoundedBoxGeometry`, radius 0.25, 6 material groups = one letter texture per face), flat cream faces with letter only (no baked border/shading — the 3D feel comes from the light shading the curved rims), `MeshStandardMaterial`, straight top-down ortho camera. `shuffle()` (Fisher-Yates position permutation + random quarter-turn orientation per cube), `setDice()` (live letter swap), `resize()`, `destroy()`. |
-| `src/lib/ConfigDialog.svelte` | Modal popup: 16 dice × 6 letter inputs with validation, timer duration (min/sec) inputs, "Set to default" (dice only), Cancel/Apply, Esc/backdrop close. |
+| `src/lib/ConfigDialog.svelte` | Modal popup: 16 dice × 6 letter inputs with validation (single A–Z, or "Qu"), timer duration (min/sec) inputs, "Set to default" (dice only), Cancel/Apply, Esc/backdrop close. |
 | `src/lib/Timer.svelte` | Countdown timer: Start/Pause/Reset, timestamp-based ticking, "Time's up!" state, WebAudio end chime (skippable via `soundEnabled`), `onFinish` callback. Right sidebar on wide screens (≥768px), bottom bar on small ones. |
 | `src/App.svelte` | CSS-grid layout (header / board / timer-slot). Header with **Configure** / **Shuffle** buttons. End-of-timer overlay popup (closes on outside click / Esc). Dice, timer duration and sound toggle persisted in `localStorage` (`wordsquare.dice`, `wordsquare.timerDuration`, `wordsquare.sound`). Svelte 5 `$state`/`$effect`; board lifecycle in an effect with cleanup. |
 
@@ -50,6 +51,7 @@ npm run build    # production build (verified working)
 - [x] Camera back to straight top-down (tilt experiments removed); face textures flat & clean (cream + letter, no baked border/shading — a border would land on the curved rim and look squashed)
 - [x] Gap back to 0.22 (the wider gap only existed to accommodate the tilted camera)
 - [x] No shadows (removed — revisit later if wanted)
+- [x] **"Qu" exception**: a die face may hold the two letters `Qu` — config dialog input/validation + localStorage loader use the shared rules in `src/lib/letters.js`; face rendering auto-shrinks multi-letter faces to fit
 - [x] Still on-demand rendering (no animation loop)
 - [x] Build verified
 

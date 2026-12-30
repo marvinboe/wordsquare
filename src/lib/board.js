@@ -22,9 +22,17 @@ function makeLetterTexture(letter) {
   ctx.fillStyle = '#f6efdd';
   ctx.fillRect(0, 0, size, size);
 
-  // letter (smaller for the two-character "Qu" die)
+  // letter — starts large and shrinks to fit the flat part of the face, so
+  // the two-letter "Qu" ends up smaller (slightly cramped is fine)
   ctx.fillStyle = '#22262b';
-  ctx.font = `700 ${letter.length > 1 ? 118 : 158}px Georgia, "Times New Roman", serif`;
+  let fontSize = letter.length > 1 ? 118 : 158;
+  ctx.font = `700 ${fontSize}px Georgia, "Times New Roman", serif`;
+  const maxWidth = size * (letter.length > 1 ? 0.62 : 0.72);
+  const letterWidth = ctx.measureText(letter).width;
+  if (letterWidth > maxWidth) {
+    fontSize = Math.floor((fontSize * maxWidth) / letterWidth);
+    ctx.font = `700 ${fontSize}px Georgia, "Times New Roman", serif`;
+  }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(letter, size / 2, size / 2 + 10);

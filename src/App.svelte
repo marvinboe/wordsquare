@@ -2,6 +2,7 @@
   import { createBoard } from './lib/board.js';
   import { untrack } from 'svelte';
   import { DEFAULT_DICE } from './lib/defaults.js';
+  import { LETTER_RE } from './lib/letters.js';
   import ConfigDialog from './lib/ConfigDialog.svelte';
   import Timer from './lib/Timer.svelte';
 
@@ -24,7 +25,7 @@
           (die) =>
             Array.isArray(die) &&
             die.length === 6 &&
-            die.every((l) => /^[A-Z]$/.test(l))
+            die.every((l) => LETTER_RE.test(l))
         );
       return ok ? data : null;
     } catch {

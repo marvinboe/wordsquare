@@ -1,5 +1,6 @@
 <script>
   import { DEFAULT_DICE } from './defaults.js';
+  import { LETTER_RE, normalizeLetterInput } from './letters.js';
 
   let { dice, duration, sound, onApply, onCancel } = $props();
 
@@ -24,14 +25,13 @@
   }
 
   function setLetter(dieIdx, faceIdx, value) {
-    // Keep at most one character, uppercase it.
-    const ch = value.slice(-1).toUpperCase();
-    draft[dieIdx][faceIdx] = ch;
+    // Normalize: a single A–Z letter, or the two-letter exception "Qu".
+    draft[dieIdx][faceIdx] = normalizeLetterInput(value);
   }
 
   function valid() {
     return (
-      draft.every((die) => die.length === 6 && die.every((l) => /^[A-Z]$/.test(l))) &&
+      draft.every((die) => die.length === 6 && die.every((l) => LETTER_RE.test(l))) &&
       durationValid()
     );
   }
@@ -73,7 +73,7 @@
 <div class="backdrop" onclick={(e) => e.target === e.currentTarget && onCancel()}>
   <div class="dialog" role="dialog" aria-modal="true" aria-label="Configure dice letters">
     <h2>Dice letters</h2>
-    <p class="hint">6 letters per die. "Set to default" restores the built-in letters.</p>
+    <p class="hint">6 letters per die — one face may be the two-letter "Qu". "Set to default" restores the built-in letters.</p>
 
     <div class="grid">
       {#each draft as die, dieIdx (dieIdx)}
@@ -84,7 +84,7 @@
               <input
                 type="text"
                 inputmode="text"
-                maxlength="1"
+                maxlength="2"
                 value={letter}
                 aria-label="Die {dieIdx + 1}, letter {faceIdx + 1}"
                 oninput={(e) => setLetter(dieIdx, faceIdx, e.target.value)}
@@ -125,7 +125,7 @@
     {/if}
 
     {#if !valid() && durationValid()}
-      <p class="error">Every die needs exactly 6 letters (A–Z).</p>
+      <p class="error">Every die needs exactly 6 letters (A–Z, or "Qu").</p>
     {/if}
 
     <div class="actions">
