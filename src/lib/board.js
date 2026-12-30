@@ -3,13 +3,14 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 const GRID = 4; // 4x4 grid
 const CUBE_SIZE = 1; // cube edge length
-const GAP = 0.28; // gap between cubes (a bit wider: the tilted camera makes
-                 // each die's visible side strip project downwards into the gap)
-const CORNER_RADIUS = 0.11; // rounded dice edges
+const GAP = 0.22; // gap between cubes
+const CORNER_RADIUS = 0.25; // strongly rounded dice edges — the 3D feel
+                            // comes from how the light shades these rims
 
 // Draw one letter onto a canvas and use it as a face texture. Flat cream
-// face with a subtle border; the 3D feel comes from the tilted camera and
-// the real lighting on the visible sides, not from baked-in shading.
+// face with the letter only — no baked-in border/shading. The 3D feel comes
+// from the strongly rounded edges, whose curved rims catch the light
+// differently from the flat face even in a straight top-down view.
 function makeLetterTexture(letter) {
   const size = 256;
   const canvas = document.createElement('canvas');
@@ -20,11 +21,6 @@ function makeLetterTexture(letter) {
   // face background
   ctx.fillStyle = '#f6efdd';
   ctx.fillRect(0, 0, size, size);
-
-  // subtle border
-  ctx.strokeStyle = '#d9cdb2';
-  ctx.lineWidth = 12;
-  ctx.strokeRect(6, 6, size - 12, size - 12);
 
   // letter (smaller for the two-character "Qu" die)
   ctx.fillStyle = '#22262b';
@@ -51,17 +47,18 @@ export function createBoard(container, dice) {
   renderer.domElement.style.display = 'block'; // no inline baseline gap
   container.appendChild(renderer.domElement);
 
-  // Orthographic camera, tilted slightly towards the bottom of the screen so
-  // the front sides of the dice are visible (a straight top-down view would
-  // hide them completely). The tilt is small: letters stay easy to read.
+  // Top-down orthographic camera looking straight down. The dice get their
+  // 3D feel from their strongly rounded edges catching the light, not from
+  // the camera angle.
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
-  camera.position.set(0, 10, 2.5);
+  camera.position.set(0, 10, 0);
   camera.up.set(0, 0, -1); // world -z points up on screen
   camera.lookAt(0, 0, 0);
 
   scene.add(new THREE.AmbientLight(0xffffff, 1.4));
 
-  // key light from above-right-front: tops brightest, front sides mid-bright
+  // key light from above-right-front: tops brightest, front/right sides
+  // mid-bright
   const dirLight = new THREE.DirectionalLight(0xffffff, 2.2);
   dirLight.position.set(4, 10, 6);
   scene.add(dirLight);
@@ -75,7 +72,7 @@ export function createBoard(container, dice) {
   // six material groups — one letter texture per face still works.
   const geometry = new RoundedBoxGeometry(
     CUBE_SIZE, CUBE_SIZE, CUBE_SIZE,
-    4, // segments (higher = smoother corners)
+    5, // segments (higher = smoother corners)
     CORNER_RADIUS
   );
   const step = CUBE_SIZE + GAP;
@@ -159,8 +156,6 @@ export function createBoard(container, dice) {
     renderer.setSize(w, h);
 
     // Board half-extent in world units: cube centres + half a cube.
-    // (The camera tilt compresses the vertical extent slightly and adds the
-    // side strips below the bottom row; the margins below absorb both.)
     const boardHalf = half + CUBE_SIZE / 2;
     const aspect = w / h;
 

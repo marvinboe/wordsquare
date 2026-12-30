@@ -16,7 +16,7 @@ npm run build    # production build (verified working)
 | File | Purpose |
 |---|---|
 | `src/lib/defaults.js` | **The 16 default dice (6 letters each).** Used by the config dialog's "Set to default" button and as the localStorage fallback. Face order = BoxGeometry material order `[+X, -X, +Y, -Y, +Z, -Z]`; order only affects adjacency, not which face shows (orientations are randomized). |
-| `src/lib/board.js` | three.js board: **rounded dice** (`RoundedBoxGeometry`, 6 material groups = one letter texture per face), flat cream faces with subtle border, `MeshStandardMaterial`, **camera tilted slightly toward the bottom of the screen** (ortho, ~14°) so the front sides of the dice are visible; gap widened to 0.28 so the side strips don't overlap the next row. `shuffle()` (Fisher-Yates position permutation + random quarter-turn orientation per cube), `setDice()` (live letter swap), `resize()`, `destroy()`. |
+| `src/lib/board.js` | three.js board: **strongly rounded dice** (`RoundedBoxGeometry`, radius 0.25, 6 material groups = one letter texture per face), flat cream faces with letter only (no baked border/shading — the 3D feel comes from the light shading the curved rims), `MeshStandardMaterial`, straight top-down ortho camera. `shuffle()` (Fisher-Yates position permutation + random quarter-turn orientation per cube), `setDice()` (live letter swap), `resize()`, `destroy()`. |
 | `src/lib/ConfigDialog.svelte` | Modal popup: 16 dice × 6 letter inputs with validation, timer duration (min/sec) inputs, "Set to default" (dice only), Cancel/Apply, Esc/backdrop close. |
 | `src/lib/Timer.svelte` | Countdown timer: Start/Pause/Reset, timestamp-based ticking, "Time's up!" state, WebAudio end chime (skippable via `soundEnabled`), `onFinish` callback. Right sidebar on wide screens (≥768px), bottom bar on small ones. |
 | `src/App.svelte` | CSS-grid layout (header / board / timer-slot). Header with **Configure** / **Shuffle** buttons. End-of-timer overlay popup (closes on outside click / Esc). Dice, timer duration and sound toggle persisted in `localStorage` (`wordsquare.dice`, `wordsquare.timerDuration`, `wordsquare.sound`). Svelte 5 `$state`/`$effect`; board lifecycle in an effect with cleanup. |
@@ -46,10 +46,10 @@ npm run build    # production build (verified working)
 - [x] **Proper Boggle letter distribution** as the new built-in defaults (`src/lib/defaults.js`)
 - [x] Rounded cube geometry (`RoundedBoxGeometry` from three addons) instead of sharp `BoxGeometry` — keeps the 6 material groups, so per-face letter textures are unchanged
 - [x] `MeshStandardMaterial` (roughness 0.5) instead of Lambert → subtle specular highlights on the rounded edges
-- [x] **Camera tilted slightly toward the bottom of the screen** (~14°, still orthographic) — a straight top-down view hides the cube sides entirely, so no face shading can fake depth; the tilt makes the front sides genuinely visible and lit
-- [x] Gap widened 0.22 → 0.28 so each die's projected side strip doesn't overlap the next row
-- [x] Face textures kept flat & clean (cream + subtle border); baked-in vignette/emboss shading removed (looked fake without real depth cues)
-- [x] No shadows (removed again — revisit later if wanted)
+- [x] **Strongly rounded edges** (radius 0.25, was 0.11): the curved rims catch the light differently from the flat face, so the 3D feel comes from real lighting even in the straight top-down view
+- [x] Camera back to straight top-down (tilt experiments removed); face textures flat & clean (cream + letter, no baked border/shading — a border would land on the curved rim and look squashed)
+- [x] Gap back to 0.22 (the wider gap only existed to accommodate the tilted camera)
+- [x] No shadows (removed — revisit later if wanted)
 - [x] Still on-demand rendering (no animation loop)
 - [x] Build verified
 
