@@ -86,7 +86,7 @@
 
 <main>
   <header>
-    <h1>Wordquare</h1>
+    <h1>Wordsquare</h1>
     <div class="header-buttons">
       <button onclick={() => (showConfig = true)}>Configure</button>
       <button onclick={() => board?.shuffle()}>Shuffle</button>

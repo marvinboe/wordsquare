@@ -3,7 +3,7 @@
 ## What this is
 A Boggle webapp built with **Svelte 5 (runes)** + **three.js**, bundled with **Vite**.
 16 dice in a 4×4 grid, viewed from directly above (orthographic camera).
-No animations — the scene renders on demand only (after shuffle / resize).
+Shuffle animates: cubes slide to their new spots and tumble to new orientations.
 
 ## Run it
 ```bash
@@ -17,7 +17,7 @@ npm run build    # production build (verified working)
 |---|---|
 | `src/lib/defaults.js` | **The 16 default dice (6 letters each, one die carries "Qu").** Used by the config dialog's "Set to default" button and as the localStorage fallback. Face order = BoxGeometry material order `[+X, -X, +Y, -Y, +Z, -Z]`; order only affects adjacency, not which face shows (orientations are randomized). |
 | `src/lib/letters.js` | Shared die-face letter rules: `LETTER_RE` (a single A–Z, or the two-letter exception `Qu`) + `normalizeLetterInput()` for the config dialog's inputs. |
-| `src/lib/board.js` | three.js board: **strongly rounded dice** (`RoundedBoxGeometry`, radius 0.25, 6 material groups = one letter texture per face), flat cream faces with letter only (no baked border/shading — the 3D feel comes from the light shading the curved rims), `MeshStandardMaterial`, straight top-down ortho camera. `shuffle()` (Fisher-Yates position permutation + random quarter-turn orientation per cube), `setDice()` (live letter swap), `resize()`, `destroy()`. |
+| `src/lib/board.js` | three.js board: plain `BoxGeometry` cubes (original, un-rounded), flat cream faces with letter only (no baked border/shading), `MeshLambertMaterial`, straight top-down ortho camera. `shuffle(animated = true)` (Fisher-Yates position permutation + random quarter-turn orientation per cube, animated via position lerp + quaternion slerp over 600 ms; `animated=false` applies instantly — used on initial load), `setDice()` (live letter swap), `resize()`, `destroy()`. |
 | `src/lib/ConfigDialog.svelte` | Modal popup: 16 dice × 6 letter inputs with validation (single A–Z, or "Qu"), timer duration (min/sec) inputs, "Set to default" (dice only), Cancel/Apply, Esc/backdrop close. |
 | `src/lib/Timer.svelte` | Countdown timer: Start/Pause/Reset, timestamp-based ticking, "Time's up!" state, WebAudio end chime (skippable via `soundEnabled`), `onFinish` callback. Right sidebar on wide screens (≥768px), bottom bar on small ones. |
 | `src/App.svelte` | CSS-grid layout (header / board / timer-slot). Header with **Configure** / **Shuffle** buttons. End-of-timer overlay popup (closes on outside click / Esc). Dice, timer duration and sound toggle persisted in `localStorage` (`wordsquare.dice`, `wordsquare.timerDuration`, `wordsquare.sound`). Svelte 5 `$state`/`$effect`; board lifecycle in an effect with cleanup. |
@@ -55,11 +55,18 @@ npm run build    # production build (verified working)
 - [x] Still on-demand rendering (no animation loop)
 - [x] Build verified
 
+## Done (iteration 5 — back to plain cubes + shuffle animation)
+- [x] Reverted to the original look: plain `BoxGeometry` + `MeshLambertMaterial` (rounded-geometry / `MeshStandardMaterial` experiment removed)
+- [x] **Simple shuffle animation** (~600 ms, ease-out cubic): cubes slide to their new grid spots (position lerp) and tumble to their new orientations (quaternion slerp) — so both the position change AND the orientation change are visible
+- [x] Initial shuffle on load applies instantly (no slide-in from the centre); a new shuffle cancels a running animation; `destroy()` cancels too
+- [x] Still on-demand rendering outside the animation window
+- [x] Build verified
+
 ## Next iterations (suggested order)
 1. ~**Real dice letters** — user provides them (can now be entered via the config dialog; `src/lib/defaults.js` holds the built-in fallback).~ -> DONE
 2. (**Language/country-specific defaults** — e.g. DE dice sets selectable in the config dialog (future). Not really relevant right now)
-3. ~***Polish*** make the dice look like dice (3d cubes).~ -> DONE
-4. **Polish 2** — subtle animations (currently explicitly none).
+3. ~***Polish*** make the dice look like dice (3d cubes).~ -> DONE (later reverted to plain cubes)
+4. ~**Polish 2** — subtle animations.~ -> DONE
 --------------- ("play against computer" extension, not relevant for now) ---
 5. **Word input** — keyboard/onscreen input for the currently selected word;
    drag/click across cubes to trace a path (raycast onto cube top faces;
@@ -74,5 +81,6 @@ npm run build    # production build (verified working)
 - Git identity: repo-local config is set in this repo (persists). The container runs
   with `--rm` and only `/workspace` survives restarts — global config in `/root` is lost
   (Dockerfile now bakes it in; see /workspace/projects/AGENTS.md).
-- No animation loop by design; call the internal `render()` after any state change
-  (expose it from `createBoard` if later iterations need on-demand redraws).
+- No animation loop by design; call the internal `render()` after any state change.
+  The only exception is the ~600 ms shuffle animation, which runs a
+  `requestAnimationFrame` loop until it settles and then stops.

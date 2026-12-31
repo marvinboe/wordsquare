@@ -1,16 +1,12 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const GRID = 4; // 4x4 grid
 const CUBE_SIZE = 1; // cube edge length
 const GAP = 0.16; // gap between cubes
-const CORNER_RADIUS = 0.25; // strongly rounded dice edges — the 3D feel
-                            // comes from how the light shades these rims
+const SHUFFLE_DURATION = 600; // ms — shuffle animation length
 
 // Draw one letter onto a canvas and use it as a face texture. Flat cream
-// face with the letter only — no baked-in border/shading. The 3D feel comes
-// from the strongly rounded edges, whose curved rims catch the light
-// differently from the flat face even in a straight top-down view.
+// face with the letter only — no baked-in border/shading.
 function makeLetterTexture(letter) {
   const size = 256;
   const canvas = document.createElement('canvas');
@@ -44,8 +40,8 @@ function makeLetterTexture(letter) {
 }
 
 // Creates the 3D board inside `container`. `dice` is an array of 16 arrays
-// of 6 letters. Renders on demand only (no animation loop) — a frame is drawn
-// after shuffle(), setDice() and resize().
+// of 6 letters. Renders on demand — a frame is drawn after shuffle(),
+// setDice() and resize(), plus during a shuffle animation.
 export function createBoard(container, dice) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#20262e');
@@ -55,9 +51,7 @@ export function createBoard(container, dice) {
   renderer.domElement.style.display = 'block'; // no inline baseline gap
   container.appendChild(renderer.domElement);
 
-  // Top-down orthographic camera looking straight down. The dice get their
-  // 3D feel from their strongly rounded edges catching the light, not from
-  // the camera angle.
+  // Top-down orthographic camera looking straight down.
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
   camera.position.set(0, 10, 0);
   camera.up.set(0, 0, -1); // world -z points up on screen
@@ -76,13 +70,9 @@ export function createBoard(container, dice) {
   fillLight.position.set(-6, 8, -4);
   scene.add(fillLight);
 
-  // Rounded dice: RoundedBoxGeometry extends BoxGeometry, so it keeps the
-  // six material groups — one letter texture per face still works.
-  const geometry = new RoundedBoxGeometry(
-    CUBE_SIZE, CUBE_SIZE, CUBE_SIZE,
-    5, // segments (higher = smoother corners)
-    CORNER_RADIUS
-  );
+  // Plain cubes: BoxGeometry keeps six material groups — one letter texture
+  // per face.
+  const geometry = new THREE.BoxGeometry(CUBE_SIZE, CUBE_SIZE, CUBE_SIZE);
   const step = CUBE_SIZE + GAP;
   const half = ((GRID - 1) * step) / 2;
 
@@ -104,11 +94,7 @@ export function createBoard(container, dice) {
     cubes = newDice.map((letters) => {
       const materials = letters.map(
         (letter) =>
-          new THREE.MeshStandardMaterial({
-            map: makeLetterTexture(letter),
-            roughness: 0.5,
-            metalness: 0,
-          })
+          new THREE.MeshLambertMaterial({ map: makeLetterTexture(letter) })
       );
       const mesh = new THREE.Mesh(geometry, materials);
       scene.add(mesh);
@@ -134,9 +120,36 @@ export function createBoard(container, dice) {
     renderer.render(scene, camera);
   }
 
+  // Shuffle animation state (cancelled if a new shuffle starts mid-flight
+  // or the board is destroyed).
+  let animation = null;
+
+  function animateTo(targets) {
+    if (animation) cancelAnimationFrame(animation);
+    const fromPos = cubes.map((cube) => cube.position.clone());
+    const fromQuat = cubes.map((cube) => cube.quaternion.clone());
+    const start = performance.now();
+
+    function frame(now) {
+      const t = Math.min((now - start) / SHUFFLE_DURATION, 1);
+      const e = 1 - (1 - t) ** 3; // ease-out cubic
+      cubes.forEach((cube, i) => {
+        cube.position.lerpVectors(fromPos[i], targets[i].pos, e);
+        cube.quaternion.slerpQuaternions(fromQuat[i], targets[i].quat, e);
+      });
+      render();
+      animation = t < 1 ? requestAnimationFrame(frame) : null;
+    }
+
+    animation = requestAnimationFrame(frame);
+  }
+
   // Shuffle: permute cube positions (Fisher-Yates) and give every cube a
   // random orientation (quarter turns, so exactly one face points up).
-  function shuffle() {
+  // The change is animated: cubes slide to their new spots and tumble to
+  // their new orientations. `animated=false` applies instantly (used for
+  // the initial shuffle on load).
+  function shuffle(animated = true) {
     const order = [...cubes];
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -144,18 +157,30 @@ export function createBoard(container, dice) {
     }
 
     const quarter = Math.PI / 2;
-    order.forEach((mesh, idx) => {
+    const targets = order.map((mesh, idx) => {
       const row = Math.floor(idx / GRID);
       const col = idx % GRID;
-      mesh.position.set(col * step - half, CUBE_SIZE / 2, row * step - half);
-      mesh.rotation.set(
-        quarter * Math.floor(Math.random() * 4),
-        quarter * Math.floor(Math.random() * 4),
-        quarter * Math.floor(Math.random() * 4)
-      );
+      return {
+        pos: new THREE.Vector3(col * step - half, CUBE_SIZE / 2, row * step - half),
+        quat: new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(
+            quarter * Math.floor(Math.random() * 4),
+            quarter * Math.floor(Math.random() * 4),
+            quarter * Math.floor(Math.random() * 4)
+          )
+        ),
+      };
     });
 
-    render();
+    if (animated) {
+      animateTo(targets);
+    } else {
+      order.forEach((mesh, idx) => {
+        mesh.position.copy(targets[idx].pos);
+        mesh.quaternion.copy(targets[idx].quat);
+      });
+      render();
+    }
   }
 
   function resize() {
@@ -190,7 +215,7 @@ export function createBoard(container, dice) {
   const observer = new ResizeObserver(resize);
   observer.observe(container);
 
-  shuffle();
+  shuffle(false); // instant initial layout
   resize();
 
   return {
@@ -198,6 +223,7 @@ export function createBoard(container, dice) {
     setDice,
     destroy() {
       observer.disconnect();
+      if (animation) cancelAnimationFrame(animation);
       geometry.dispose();
       clearCubes();
       renderer.dispose();
