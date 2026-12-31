@@ -57,7 +57,7 @@ npm run build    # production build (verified working)
 
 ## Done (iteration 5 — back to plain cubes + shuffle animation)
 - [x] Reverted to the original look: plain `BoxGeometry` + `MeshLambertMaterial` (rounded-geometry / `MeshStandardMaterial` experiment removed)
-- [x] **Simple shuffle animation** (~600 ms, ease-out cubic): cubes slide to their new grid spots (position lerp) and tumble to their new orientations (quaternion slerp) — so both the position change AND the orientation change are visible
+- [x] **Simple shuffle animation** (~900 ms, ease-out cubic): cubes slide to their new grid spots (position lerp), grow slightly mid-flight (scale pulse ≈ a top-down "hop", makes position swaps obvious) and tumble to their new orientations (quaternion slerp)
 - [x] Initial shuffle on load applies instantly (no slide-in from the centre); a new shuffle cancels a running animation; `destroy()` cancels too
 - [x] Still on-demand rendering outside the animation window
 - [x] Build verified

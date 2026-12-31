@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const GRID = 4; // 4x4 grid
 const CUBE_SIZE = 1; // cube edge length
 const GAP = 0.16; // gap between cubes
-const SHUFFLE_DURATION = 600; // ms — shuffle animation length
+const SHUFFLE_DURATION = 900; // ms — shuffle animation length
 
 // Draw one letter onto a canvas and use it as a face texture. Flat cream
 // face with the letter only — no baked-in border/shading.
@@ -133,9 +133,14 @@ export function createBoard(container, dice) {
     function frame(now) {
       const t = Math.min((now - start) / SHUFFLE_DURATION, 1);
       const e = 1 - (1 - t) ** 3; // ease-out cubic
+      // Mid-animation "lift": cubes grow a little while travelling (the
+      // camera is top-down, so a scale pulse reads like a hop and makes
+      // position swaps obvious).
+      const lift = 1 + 0.25 * Math.sin(Math.PI * t);
       cubes.forEach((cube, i) => {
         cube.position.lerpVectors(fromPos[i], targets[i].pos, e);
         cube.quaternion.slerpQuaternions(fromQuat[i], targets[i].quat, e);
+        cube.scale.setScalar(lift);
       });
       render();
       animation = t < 1 ? requestAnimationFrame(frame) : null;
