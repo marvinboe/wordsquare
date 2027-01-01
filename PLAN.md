@@ -92,6 +92,7 @@ npm run icons    # regenerate PWA icons from scripts/make-icons.mjs (sharp)
 - Git identity: repo-local config is set in this repo (persists). The container runs
   with `--rm` and only `/workspace` survives restarts — global config in `/root` is lost
   (Dockerfile now bakes it in; see /workspace/projects/AGENTS.md).
+- **Never hard-pin platform-specific binaries** (e.g. `@rolldown/binding-linux-arm64-gnu`) in package.json — `npm ci` fails on other architectures (bit us on GitHub Actions x64). Platform binaries resolve automatically via rolldown's optionalDependencies.
 - No animation loop by design; call the internal `render()` after any state change.
   The only exception is the ~600 ms shuffle animation, which runs a
   `requestAnimationFrame` loop until it settles and then stops.
