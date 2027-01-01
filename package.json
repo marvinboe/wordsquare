@@ -10,7 +10,6 @@
     "icons": "node scripts/make-icons.mjs"
   },
   "devDependencies": {
-    "@rolldown/binding-linux-arm64-gnu": "^1.6.0",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "sharp": "^0.35.6",
     "vite": "^8.4.6",
