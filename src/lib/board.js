@@ -124,11 +124,14 @@ export function createBoard(container, dice) {
   // or the board is destroyed).
   let animation = null;
 
-  function animateTo(targets) {
+  // `entries`: one {mesh, pos, quat} per cube — the mesh's animation target.
+  function animateTo(entries) {
     if (animation) cancelAnimationFrame(animation);
-    const fromPos = cubes.map((cube) => cube.position.clone());
-    const fromQuat = cubes.map((cube) => cube.quaternion.clone());
     const start = performance.now();
+    entries.forEach((entry) => {
+      entry.fromPos = entry.mesh.position.clone();
+      entry.fromQuat = entry.mesh.quaternion.clone();
+    });
 
     function frame(now) {
       const t = Math.min((now - start) / SHUFFLE_DURATION, 1);
@@ -137,10 +140,10 @@ export function createBoard(container, dice) {
       // camera is top-down, so a scale pulse reads like a hop and makes
       // position swaps obvious).
       const lift = 1 + 0.25 * Math.sin(Math.PI * t);
-      cubes.forEach((cube, i) => {
-        cube.position.lerpVectors(fromPos[i], targets[i].pos, e);
-        cube.quaternion.slerpQuaternions(fromQuat[i], targets[i].quat, e);
-        cube.scale.setScalar(lift);
+      entries.forEach(({ mesh, fromPos, fromQuat, pos, quat }) => {
+        mesh.position.lerpVectors(fromPos, pos, e);
+        mesh.quaternion.slerpQuaternions(fromQuat, quat, e);
+        mesh.scale.setScalar(lift);
       });
       render();
       animation = t < 1 ? requestAnimationFrame(frame) : null;
@@ -162,10 +165,14 @@ export function createBoard(container, dice) {
     }
 
     const quarter = Math.PI / 2;
-    const targets = order.map((mesh, idx) => {
-      const row = Math.floor(idx / GRID);
-      const col = idx % GRID;
+    // Each entry binds a cube (mesh) to its new slot — order[i] is the cube
+    // that lands in slot i, so the target must travel with the mesh, not
+    // with the slot index.
+    const entries = order.map((mesh, slot) => {
+      const row = Math.floor(slot / GRID);
+      const col = slot % GRID;
       return {
+        mesh,
         pos: new THREE.Vector3(col * step - half, CUBE_SIZE / 2, row * step - half),
         quat: new THREE.Quaternion().setFromEuler(
           new THREE.Euler(
@@ -178,11 +185,11 @@ export function createBoard(container, dice) {
     });
 
     if (animated) {
-      animateTo(targets);
+      animateTo(entries);
     } else {
-      order.forEach((mesh, idx) => {
-        mesh.position.copy(targets[idx].pos);
-        mesh.quaternion.copy(targets[idx].quat);
+      entries.forEach(({ mesh, pos, quat }) => {
+        mesh.position.copy(pos);
+        mesh.quaternion.copy(quat);
       });
       render();
     }
